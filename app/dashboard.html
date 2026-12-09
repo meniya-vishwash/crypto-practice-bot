@@ -203,7 +203,7 @@ function coinCard(c) {
 
 function render(d) {
   const h = document.getElementById("health");
-  const ageH = d.checked_iso ? (Date.now() - new Date(d.checked_iso)) / 36e5 : 0, maxH = d.every ? 5 : 1;
+  const ageH = d.checked_iso ? (Date.now() - new Date(d.checked_iso)) / 36e5 : 0, maxH = d.every ? 3 : 1;
   h.innerHTML = !d.ok ? `<span class="dot" style="background:var(--critical)"></span>✗ Last check failed, retrying`
     : ageH > maxH ? `<span class="dot" style="background:var(--critical)"></span>✗ No update for ${Math.round(ageH)} hours`
     : `<span class="dot" style="background:var(--good)"></span>✓ Running`;

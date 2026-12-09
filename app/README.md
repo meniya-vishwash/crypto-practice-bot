@@ -2,7 +2,7 @@
 
 Dashboard: https://meniya-vishwash.github.io/crypto-practice-bot/
 
-- Runs on GitHub Actions every 3 hours (`.github/workflows/practice-bot.yml`), even when the laptop is off.
+- Runs on GitHub Actions every hour (`.github/workflows/practice-bot.yml`), even when the laptop is off.
   The 00:15 UTC run (~5:45 AM IST) makes the daily decision.
 - Practice-trades BTC and ETH with ₹1000 of fake money each. Watches SOL, XRP, BNB, DOGE, ADA, TRX.
 - No API key, no real orders.

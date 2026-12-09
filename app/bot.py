@@ -266,7 +266,7 @@ def build_site(out_dir):
     os.makedirs(os.path.join(out_dir, "api"), exist_ok=True)
     check()
     with lock:
-        live["every"] = "every 3 hours (GitHub cloud)"
+        live["every"] = "every hour (GitHub cloud)"
         json.dump(live, open(os.path.join(out_dir, "api", "state.json"), "w", encoding="utf-8"), default=float)
     with open(os.path.join(HERE, "dashboard.html"), "rb") as src, open(os.path.join(out_dir, "index.html"), "wb") as dst:
         dst.write(src.read())
