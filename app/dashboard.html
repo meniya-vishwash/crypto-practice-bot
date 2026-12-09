@@ -231,6 +231,7 @@ function render(d) {
     : `<tr><td class="empty">No practice trades yet. The rule only trades a few times a year.</td></tr>`;
   document.getElementById("log").textContent = d.log.join("\n");
   if (d.every) document.getElementById("every").textContent = d.every;
+  if (d.every) { document.getElementById("t-next").textContent = "~5:45 AM"; document.getElementById("t-next").nextElementSibling.textContent = "IST, GitHub runs can be up to 30 min late"; }
 }
 
 let last;
