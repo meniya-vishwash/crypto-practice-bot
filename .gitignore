@@ -1,0 +1,9 @@
+data/
+data_long/
+site/
+*.vbs
+*.out
+*.tmp
+__pycache__/
+markets.json
+ticker.json

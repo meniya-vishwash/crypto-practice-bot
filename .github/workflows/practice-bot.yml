@@ -1,0 +1,44 @@
+name: practice-bot
+
+on:
+  schedule:
+    # every 3 hours; the 00:15 UTC run (5:45 AM IST) makes the daily decision
+    - cron: "15 0,3,6,9,12,15,18,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: practice-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests
+      - name: Run one check (fake money only)
+        run: python app/bot.py --once site
+      - name: Save the practice account
+        run: |
+          git config user.name "practice-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A app
+          git diff --cached --quiet || git commit -m "Practice bot update"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

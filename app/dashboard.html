@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto practice bot</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --page:#f6f6f4; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
+  --series-1:#257de0; --series-2:#f47230;
+  --good:#0aac23; --good-text:#006c10; --critical:#dc3c3d; --critical-text:#b42324; --warning:#fbb315;
+}
+@media (prefers-color-scheme:dark){
+  .viz-root{
+    color-scheme:dark;
+    --page:#111111; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+    --series-1:#338ced; --series-2:#e76624;
+    --good-text:#53c556; --critical-text:#eb6263;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 20px;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+h2{font-size:15px;margin:0 0 4px}
+.sub{color:var(--text-secondary);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  border:1px solid var(--border);background:var(--surface-1)}
+.dot{width:8px;height:8px;border-radius:50%}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px}
+.grid{display:grid;gap:16px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.tile .label{color:var(--text-secondary);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tile .big{font-size:28px;font-weight:650;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.up{color:var(--good-text)} .down{color:var(--critical-text)}
+.coins{grid-template-columns:repeat(auto-fit,minmax(460px,1fr));margin-bottom:16px}
+.status{display:flex;align-items:center;gap:8px;font-weight:600;margin:6px 0 10px}
+.checks{list-style:none;padding:0;margin:0 0 10px;font-size:13px}
+.checks li{display:flex;gap:8px;align-items:baseline;padding:2px 0}
+.ico{font-weight:700;width:14px;display:inline-block;text-align:center}
+.chart{position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--text-secondary);margin:6px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:2px;border-radius:1px;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;
+  padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;display:none;z-index:5}
+.tip b{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--text-secondary);font-weight:500;font-size:12px;border-bottom:1px solid var(--grid);padding:6px 8px}
+td{padding:6px 8px;border-bottom:1px solid var(--grid)}
+td.num,th.num{text-align:right}
+.two{grid-template-columns:1.3fr 1fr;margin-bottom:16px}
+@media (max-width:900px){.two,.coins{grid-template-columns:1fr}}
+.log{font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--text-secondary);max-height:260px;overflow:auto;white-space:pre-wrap}
+.empty{color:var(--text-secondary);font-size:13px;padding:10px 0}
+.note{color:var(--text-secondary);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header>
+    <h1>Crypto practice bot</h1>
+    <span class="pill"><span class="dot" style="background:var(--warning)"></span>Practice mode · fake money · no real orders</span>
+    <span class="pill" id="health"><span class="dot"></span>Starting…</span>
+    <span class="sub" id="checked"></span>
+  </header>
+
+  <div class="grid tiles">
+    <div class="card tile"><div class="label">Practice portfolio (after est. tax)</div><div class="big" id="t-net">–</div><div class="sub" id="t-net-sub"></div></div>
+    <div class="card tile"><div class="label">If you had just held BTC + ETH</div><div class="big" id="t-hold">–</div><div class="sub" id="t-hold-sub"></div></div>
+    <div class="card tile"><div class="label">Fear &amp; Greed today</div><div class="big" id="t-fng">–</div><div class="sub" id="t-fng-sub"></div></div>
+    <div class="card tile"><div class="label">Next daily decision</div><div class="big" id="t-next">5:30 AM</div><div class="sub">IST, after the daily candle closes</div></div>
+  </div>
+
+  <div class="grid coins" id="coins"></div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>Practice portfolio vs just holding</h2>
+      <div class="sub">One point per day since the bot started, in ₹</div>
+      <div class="chart" id="valueChart"></div>
+    </div>
+    <div class="card">
+      <h2>Watchlist</h2>
+      <div class="sub">Same rule, signals only. Not traded.</div>
+      <table id="watch"></table>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card"><h2>Practice trades</h2><table id="trades"></table></div>
+    <div class="card"><h2>Activity log</h2><div class="log" id="log"></div></div>
+  </div>
+
+  <p class="note">The rule: buy when the 21-day average is above the 55-day average and the price is above the 200-day average.
+  Sell when the 21-day average drops below the 55-day, or the price falls 3× its average daily range below its high since buying.
+  Costs charged: 0.5% fee + live bid/ask spread, 1% TDS on sells, 30% tax on gains. In the 6-year test this rule did NOT beat just holding.
+  Prices are checked <span id="every">every 15 minutes</span>.</p>
+</div></div>
+
+<script>
+const inr = (v, d) => "₹" + Number(v).toLocaleString("en-IN", {maximumFractionDigits: d ?? (Math.abs(v) < 10 ? 4 : Math.abs(v) >= 1000 ? 0 : 2), minimumFractionDigits: 0});
+const pct = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%";
+const css = n => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(n).trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function niceTicks(lo, hi, n = 4) {
+  const span = hi - lo || Math.abs(hi) || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v); return out;
+}
+const short = v => Math.abs(v) >= 1e5 ? "₹" + (v / 1e5).toFixed(v % 1e5 ? 1 : 0) + "L" : Math.abs(v) >= 1e3 ? "₹" + (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : "₹" + +v.toPrecision(3);
+
+/* line chart: rows=[{t,...}], series=[{key,label,color}], marks=[{t,type,price}] */
+function lineChart(el, rows, series, marks = [], height = 220) {
+  el.innerHTML = "";
+  const legend = document.createElement("div"); legend.className = "legend";
+  legend.innerHTML = series.map(s => `<span><i class="sw" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("") +
+    (marks.length ? `<span><span style="color:var(--good)">▲</span> rule bought</span><span><span style="color:var(--critical)">▼</span> rule sold</span>` : "");
+  el.appendChild(legend);
+  if (rows.length < 2) { const e = document.createElement("div"); e.className = "empty";
+    e.textContent = "The line fills in as days pass. Today's value is in the tiles above."; el.appendChild(e); return; }
+  const W = Math.max(320, el.clientWidth), H = height, m = {l: 52, r: 12, t: 10, b: 24};
+  const xs = i => m.l + i / (rows.length - 1) * (W - m.l - m.r);
+  const vals = rows.flatMap(r => series.map(s => r[s.key])).filter(v => v != null);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * .06 || hi * .02; lo -= pad; hi += pad;
+  const ys = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const ticks = niceTicks(lo, hi);
+  const idx = Object.fromEntries(rows.map((r, i) => [r.t, i]));
+  const months = rows.map((r, i) => [r.t, i]).filter(([t], i, a) => i === 0 || t.slice(0, 7) !== a[i - 1][0].slice(0, 7));
+  const every = Math.ceil(months.length / 6);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
+  ticks.forEach(v => svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${css("--grid")}" stroke-width="1"/>
+    <text x="${m.l - 8}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="${css("--text-secondary")}">${short(v)}</text>`);
+  svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${css("--axis")}"/>`;
+  months.filter((_, k) => k % every === 0 && rows.length > 40).forEach(([t, i]) =>
+    svg += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css("--text-secondary")}">${new Date(t).toLocaleDateString("en-IN", {month: "short", year: "2-digit"})}</text>`);
+  if (rows.length <= 40) [0, rows.length - 1].forEach(i => svg += `<text x="${xs(i)}" y="${H - 6}" text-anchor="${i ? "end" : "start"}" font-size="11" fill="${css("--text-secondary")}">${rows[i].t.slice(5)}</text>`);
+  series.forEach(s => {
+    const d = rows.map((r, i) => r[s.key] == null ? null : `${xs(i).toFixed(1)},${ys(r[s.key]).toFixed(1)}`).filter(Boolean).join(" L");
+    svg += `<path d="M${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  marks.forEach(k => { const i = idx[k.t]; if (i == null) return; const x = xs(i), y = ys(k.price);
+    svg += k.type === "buy"
+      ? `<path d="M${x},${y + 5} l-6,10 h12 z" fill="${css("--good")}" stroke="${css("--surface-1")}" stroke-width="2"/>`
+      : `<path d="M${x},${y - 5} l-6,-10 h12 z" fill="${css("--critical")}" stroke="${css("--surface-1")}" stroke-width="2"/>`; });
+  svg += `<line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css("--axis")}" stroke-width="1" visibility="hidden"/>`;
+  series.forEach((s, k) => svg += `<circle class="hd${k}" r="4.5" fill="${s.color}" stroke="${css("--surface-1")}" stroke-width="2" visibility="hidden"/>`);
+  svg += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" class="hit"/></svg>`;
+  const box = document.createElement("div"); box.style.position = "relative"; box.innerHTML = svg;
+  const tip = document.createElement("div"); tip.className = "tip"; box.appendChild(tip); el.appendChild(box);
+  const root = box.querySelector("svg"), hit = root.querySelector(".hit"), xh = root.querySelector(".xh");
+  const markBy = Object.fromEntries(marks.map(k => [k.t, k]));
+  const show = ev => {
+    const p = root.getBoundingClientRect(), sx = (ev.clientX - p.left) * W / p.width;
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round((sx - m.l) / (W - m.l - m.r) * (rows.length - 1)))), r = rows[i], x = xs(i);
+    xh.setAttribute("x1", x); xh.setAttribute("x2", x); xh.setAttribute("visibility", "visible");
+    series.forEach((s, k) => { const c = root.querySelector(".hd" + k); if (r[s.key] == null) return c.setAttribute("visibility", "hidden");
+      c.setAttribute("cx", x); c.setAttribute("cy", ys(r[s.key])); c.setAttribute("visibility", "visible"); });
+    const mk = markBy[r.t];
+    tip.innerHTML = `<div class="sub">${new Date(r.t).toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"})}</div>` +
+      series.map(s => `<div><i class="sw" style="background:${s.color}"></i> ${esc(s.label)}: <b>${r[s.key] == null ? "–" : inr(r[s.key])}</b></div>`).join("") +
+      (mk ? `<div>${mk.type === "buy" ? "▲ Rule bought" : "▼ Rule sold"} at <b>${inr(mk.price)}</b></div>` : "");
+    tip.style.display = "block";
+    const left = x / W * p.width; tip.style.left = (left > p.width * .6 ? left - tip.offsetWidth - 12 : left + 12) + "px"; tip.style.top = "8px";
+  };
+  const hide = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); root.querySelectorAll("circle").forEach(c => c.setAttribute("visibility", "hidden")); };
+  hit.addEventListener("pointermove", show); hit.addEventListener("pointerleave", hide);
+}
+
+function coinCard(c) {
+  const ok = v => v ? `<span class="ico up">✓</span>` : `<span class="ico down">✗</span>`;
+  let status, checks;
+  if (c.holding) {
+    const pl = (c.bid / c.entry - 1) * 100;
+    status = `<span class="dot" style="background:var(--good)"></span>Holding (practice) · ${pct(pl)} since buying at ${inr(c.entry)}`;
+    checks = `<li>${ok(c.ema_cross)} 21-day average still above 55-day <span class="sub">(${inr(c.ema21)} vs ${inr(c.ema55)})</span></li>
+      <li>${ok(c.close > c.stop)} Price above trailing stop <span class="sub">(stop ${inr(c.stop)})</span></li>`;
+  } else {
+    status = c.buy ? `<span class="dot" style="background:var(--good)"></span>Buy signal: will buy at the next daily check`
+                   : `<span class="dot" style="background:var(--axis)"></span>Waiting in cash · no buy signal`;
+    checks = `<li>${ok(c.above_200)} Price above 200-day average <span class="sub">(${inr(c.ema200)}${c.above_200 ? "" : `, needs ${pct(c.dist_200)}`})</span></li>
+      <li>${ok(c.ema_cross)} 21-day average above 55-day <span class="sub">(${inr(c.ema21)} vs ${inr(c.ema55)})</span></li>`;
+  }
+  const el = document.createElement("div"); el.className = "card";
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <h2>${c.coin} / INR</h2><div><b style="font-size:18px">${inr(c.price)}</b> <span class="${c.change24 >= 0 ? "up" : "down"}">${pct(c.change24)} 24h</span></div></div>
+    <div class="status">${status}</div><ul class="checks">${checks}</ul>
+    <div class="sub">Practice money in this coin: <b>${inr(c.value, 2)}</b> of ${inr(1000, 0)} · spread now ${c.spread.toFixed(2)}%</div>
+    <div class="chart"></div>
+    <div class="sub">Last 12 months of daily closes. Markers show where the rule would have traded (before the bot started).</div>`;
+  requestAnimationFrame(() => lineChart(el.querySelector(".chart"), c.chart,
+    [{key: "close", label: "Daily close", color: css("--series-1")}, {key: "ema200", label: "200-day average", color: css("--series-2")}], c.past));
+  return el;
+}
+
+function render(d) {
+  const h = document.getElementById("health");
+  const ageH = d.checked_iso ? (Date.now() - new Date(d.checked_iso)) / 36e5 : 0, maxH = d.every ? 5 : 1;
+  h.innerHTML = !d.ok ? `<span class="dot" style="background:var(--critical)"></span>✗ Last check failed, retrying`
+    : ageH > maxH ? `<span class="dot" style="background:var(--critical)"></span>✗ No update for ${Math.round(ageH)} hours`
+    : `<span class="dot" style="background:var(--good)"></span>✓ Running`;
+  document.getElementById("checked").textContent = d.checked ? `Last price check ${d.checked} IST` : "";
+  if (!d.coins) return;
+  const net = d.net - d.start_total, hold = d.hold - d.start_total;
+  document.getElementById("t-net").textContent = inr(d.net, 2);
+  document.getElementById("t-net-sub").innerHTML = `<span class="${net >= 0 ? "up" : "down"}">${pct(net / d.start_total * 100)}</span> from ${inr(d.start_total, 0)} start`;
+  document.getElementById("t-hold").textContent = inr(d.hold, 2);
+  document.getElementById("t-hold-sub").innerHTML = `<span class="${hold >= 0 ? "up" : "down"}">${pct(hold / d.start_total * 100)}</span> bought on the bot's first day`;
+  const f = d.fng[0]; document.getElementById("t-fng").textContent = f.v + " / 100";
+  document.getElementById("t-fng-sub").textContent = `${f.label} · ${d.fng.length}-day avg ${Math.round(d.fng.reduce((a, x) => a + x.v, 0) / d.fng.length)}`;
+  const coins = document.getElementById("coins"); coins.innerHTML = ""; d.coins.forEach(c => coins.appendChild(coinCard(c)));
+  lineChart(document.getElementById("valueChart"), d.history,
+    [{key: "value", label: "Practice bot", color: css("--series-1")}, {key: "hold", label: "Just holding", color: css("--series-2")}]);
+  document.getElementById("watch").innerHTML = `<tr><th>Coin</th><th class="num">Price</th><th class="num">24h</th><th class="num">vs 200-day avg</th><th>Signal</th></tr>` +
+    d.watch.map(w => `<tr><td><b>${w.coin}</b></td><td class="num">${inr(w.price)}</td><td class="num ${w.change24 >= 0 ? "up" : "down"}">${pct(w.change24)}</td>
+      <td class="num">${pct(-w.dist_200 / (1 + w.dist_200 / 100))}</td>
+      <td>${w.buy ? `<span class="up">▲ Buy</span>` : w.above_200 ? "Above 200d, waiting for 21/55" : `<span class="sub">✗ Below 200d</span>`}</td></tr>`).join("");
+  document.getElementById("trades").innerHTML = d.trades.length
+    ? `<tr><th>Time (IST)</th><th>Coin</th><th>Side</th><th class="num">Price</th><th class="num">Amount</th><th class="num">P&amp;L</th><th>Why</th></tr>` +
+      d.trades.map(t => `<tr><td>${esc(t.time)}</td><td>${esc(t.coin)}</td><td class="${t.side === "BUY" ? "up" : "down"}">${t.side === "BUY" ? "▲" : "▼"} ${esc(t.side)}</td>
+        <td class="num">${inr(+t.price)}</td><td class="num">${inr(+t.amount_inr, 2)}</td>
+        <td class="num ${+t.pnl_inr >= 0 ? "up" : "down"}">${t.pnl_inr === "" ? "–" : inr(+t.pnl_inr, 2)}</td><td class="sub">${esc(t.reason)}</td></tr>`).join("")
+    : `<tr><td class="empty">No practice trades yet. The rule only trades a few times a year.</td></tr>`;
+  document.getElementById("log").textContent = d.log.join("\n");
+  if (d.every) document.getElementById("every").textContent = d.every;
+}
+
+let last;
+async function refresh() {
+  try { last = await (await fetch("api/state.json", {cache: "no-store"})).json(); render(last); }
+  catch { document.getElementById("health").innerHTML = `<span class="dot" style="background:var(--critical)"></span>✗ Bot not reachable`; }
+}
+refresh(); setInterval(refresh, 60000);
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => last && render(last), 200); });
+</script>
+</body>
+</html>

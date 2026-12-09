@@ -1,0 +1,33 @@
+{
+ "started": "2026-12-09T09:49:05.301640+05:30",
+ "coins": {
+  "BTC": {
+   "cash": 1000.0,
+   "qty": 0.0,
+   "entry": null,
+   "peak": null,
+   "cost_basis": 0.0,
+   "last_day": "2026-12-08",
+   "start_price": 4871501.7
+  },
+  "ETH": {
+   "cash": 1000.0,
+   "qty": 0.0,
+   "entry": null,
+   "peak": null,
+   "cost_basis": 0.0,
+   "last_day": "2026-12-08",
+   "start_price": 146039.1
+  }
+ },
+ "history": [
+  {
+   "t": "2026-12-09",
+   "value": 2000.0,
+   "hold": 1974.8
+  }
+ ],
+ "tax_owed": 0.0,
+ "tds_paid": 0.0,
+ "realized": 0.0
+}
