@@ -7,7 +7,7 @@
    "entry": null,
    "peak": null,
    "cost_basis": 0.0,
-   "last_day": "2026-12-29",
+   "last_day": "2026-12-30",
    "start_price": 4871501.7
   },
   "ETH": {
@@ -16,7 +16,7 @@
    "entry": null,
    "peak": null,
    "cost_basis": 0.0,
-   "last_day": "2026-12-29",
+   "last_day": "2026-12-30",
    "start_price": 146039.1
   }
  },
@@ -134,7 +134,7 @@
   {
    "t": "2026-12-31",
    "value": 2000.0,
-   "hold": 2041.46
+   "hold": 2111.66
   }
  ],
  "tax_owed": 0.0,
